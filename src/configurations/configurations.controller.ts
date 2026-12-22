@@ -1,7 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Put } from '@nestjs/common';
 import { ConfigurationBodyPipe } from './configuration-body.pipe';
-import { CreateConfigurationDto, UpdateConfigurationDto } from './configuration.dto';
-import type { CreateConfigurationInput, UpdateConfigurationInput } from './configuration.dto';
+import type { ConfigurationInput } from './configuration.dto';
 import { ConfigurationsService } from './configurations.service';
 
 @Controller('configurations')
@@ -21,15 +20,15 @@ export class ConfigurationsController {
   @Put()
   @HttpCode(HttpStatus.CREATED)
   create(
-    @Body(new ConfigurationBodyPipe(CreateConfigurationDto, true)) input: CreateConfigurationInput,
+    @Body(ConfigurationBodyPipe) input: ConfigurationInput,
   ) {
     return this.configurations.create(input);
   }
 
-  @Patch(':name')
+  @Put(':name')
   update(
     @Param('name') name: string,
-    @Body(new ConfigurationBodyPipe(UpdateConfigurationDto)) input: UpdateConfigurationInput,
+    @Body(ConfigurationBodyPipe) input: ConfigurationInput,
   ) {
     return this.configurations.update(name, input);
   }

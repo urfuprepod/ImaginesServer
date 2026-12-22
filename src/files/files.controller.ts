@@ -9,11 +9,13 @@ import {
   ParseFilePipe,
   ParseUUIDPipe,
   Post,
+  Query,
   StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { AdminRead } from '../auth/admin-jwt.guard';
 import { FilesService } from './files.service';
 import { UploadFileDto } from './upload-file.dto';
 
@@ -61,6 +63,13 @@ export class FilesController {
       ...saved,
       downloadUrl: `/api/files/${saved.id}`,
     };
+  }
+
+  @Get()
+  @AdminRead()
+  @Header('Cache-Control', 'no-store')
+  list(@Query('categoryId') categoryId: string) {
+    return this.files.list(categoryId);
   }
 
   @Get(':id')

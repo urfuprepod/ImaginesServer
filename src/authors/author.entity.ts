@@ -6,6 +6,6 @@ export class Author {
   @PrimaryColumn('text')
   name!: string;
 
-  @ManyToMany(() => Issue, (issue) => issue.authors)
+  @ManyToMany(() => Issue, (issue) => issue.authors, { onUpdate: 'CASCADE' })
   issues!: Issue[];
 }

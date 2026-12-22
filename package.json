@@ -6,6 +6,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "dev": "npm run build && npm start",
+    "seed:config": "node --env-file-if-exists=.env dist/configurations/seed.js",
     "admin:create": "node --env-file-if-exists=.env dist/users/create-admin.js"
   },
   "engines": {

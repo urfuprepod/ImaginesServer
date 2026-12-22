@@ -15,5 +15,5 @@ export default new DataSource({
   type: 'postgres',
   url: databaseUrl,
   entities: [StoredFile, Issue, Author, User, Configuration],
-  synchronize: false,
+  synchronize: true,
 });

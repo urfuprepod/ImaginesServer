@@ -1,8 +1,9 @@
+import { seedConfigurations } from './seed-configurations';
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, type OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
-import type { CreateConfigurationInput, UpdateConfigurationInput } from './configuration.dto';
+import type { ConfigurationInput } from './configuration.dto';
 import { Configuration } from './configuration.entity';
 
 const rethrowWriteError = (error: unknown): never => {
@@ -13,11 +14,15 @@ const rethrowWriteError = (error: unknown): never => {
 };
 
 @Injectable()
-export class ConfigurationsService {
+export class ConfigurationsService implements OnModuleInit {
   constructor(
     @InjectRepository(Configuration)
     private readonly configurations: Repository<Configuration>,
   ) {}
+
+  async onModuleInit() {
+    await seedConfigurations(this.configurations.manager, 'empty');
+  }
 
   list() {
     return this.configurations.find({ order: { folderKey: 'ASC', name: 'ASC' } });
@@ -31,14 +36,17 @@ export class ConfigurationsService {
     return configuration;
   }
 
-  async create(input: CreateConfigurationInput) {
-    const configuration = this.configurations.create({
-      id: randomUUID(),
+  private configurationValues(input: ConfigurationInput) {
+    return {
       name: input.name,
       description: input.description ?? null,
       folderKey: input.folderKey ?? null,
       config: input.config,
-    });
+    };
+  }
+
+  async create(input: ConfigurationInput) {
+    const configuration = this.configurations.create({ id: randomUUID(), ...this.configurationValues(input) });
     try {
       return await this.configurations.save(configuration);
     } catch (error) {
@@ -46,12 +54,7 @@ export class ConfigurationsService {
     }
   }
 
-  async update(name: string, input: UpdateConfigurationInput) {
-    const { name: nextName, description, folderKey, config } = input;
-    if (nextName === undefined && description === undefined && folderKey === undefined && config === undefined) {
-      throw new BadRequestException('Provide at least one configuration field');
-    }
-
+  async update(name: string, input: ConfigurationInput) {
     try {
       return await this.configurations.manager.transaction(async manager => {
         const configurations = manager.getRepository(Configuration);
@@ -63,11 +66,7 @@ export class ConfigurationsService {
           throw new NotFoundException('Configuration not found');
         }
 
-        if (nextName !== undefined) configuration.name = nextName;
-        if (description !== undefined) configuration.description = description;
-        if (folderKey !== undefined) configuration.folderKey = folderKey;
-        if (config !== undefined) configuration.config = config;
-
+        Object.assign(configuration, this.configurationValues(input));
         return configurations.save(configuration);
       });
     } catch (error) {

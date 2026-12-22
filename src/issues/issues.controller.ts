@@ -7,10 +7,9 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
-  Patch,
   Put,
 } from '@nestjs/common';
-import { CreateIssueDto, UpdateIssueDto } from './issue.dto';
+import { IssueDto } from './issue.dto';
 import { IssuesService } from './issues.service';
 
 @Controller('issues')
@@ -29,12 +28,12 @@ export class IssuesController {
 
   @Put()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() input: CreateIssueDto) {
+  create(@Body() input: IssueDto) {
     return this.issues.create(input);
   }
 
-  @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() input: UpdateIssueDto) {
+  @Put(':id')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() input: IssueDto) {
     return this.issues.update(id, input);
   }
 

@@ -3,7 +3,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Author } from '../authors/author.entity';
-import { CreateIssueDto, UpdateIssueDto } from './issue.dto';
+import { IssueDto } from './issue.dto';
 import { Issue } from './issue.entity';
 
 @Injectable()
@@ -33,25 +33,24 @@ export class IssuesService {
     return toResponse(issue);
   }
 
-  create(input: CreateIssueDto) {
-    return this.issues.manager.transaction(async (manager) => {
+  private async issueValues(manager: EntityManager, input: IssueDto) {
+    return {
+      title: input.title,
+      description: input.description ?? '',
+      link: input.link,
+      authors: await this.getAuthors(manager, input.authors),
+    };
+  }
+
+  create(input: IssueDto) {
+    return this.issues.manager.transaction(async manager => {
       const issues = manager.getRepository(Issue);
-      const issue = issues.create({
-        id: randomUUID(),
-        title: input.title,
-        description: input.description ?? '',
-        authors: await this.ensureAuthors(manager, input.authors ?? []),
-      });
+      const issue = issues.create({ id: randomUUID(), ...await this.issueValues(manager, input) });
       return toResponse(await issues.save(issue));
     });
   }
 
-  async update(id: string, input: UpdateIssueDto) {
-    const { title, description, authors } = input;
-    if (title === undefined && description === undefined && authors === undefined) {
-      throw new BadRequestException('Provide at least one issue field');
-    }
-
+  update(id: string, input: IssueDto) {
     return this.issues.manager.transaction(async (manager) => {
       const issues = manager.getRepository(Issue);
       const issue = await issues.findOne({
@@ -62,16 +61,8 @@ export class IssuesService {
         throw new NotFoundException('Issue not found');
       }
 
-      issues.merge(issue, { title, description });
-      if (authors !== undefined) {
-        issue.authors = await this.ensureAuthors(manager, authors);
-      }
-      await issues.save(issue);
-      const updated = await issues.findOneOrFail({
-        where: { id },
-        relations: { authors: true },
-      });
-      return toResponse(updated);
+      Object.assign(issue, await this.issueValues(manager, input));
+      return toResponse(await issues.save(issue));
     });
   }
 
@@ -82,17 +73,14 @@ export class IssuesService {
     }
   }
 
-  private async ensureAuthors(manager: EntityManager, names: string[]) {
-    const authors = [...new Set(names.map((name) => name.trim()))]
-      .sort()
-      .map((name) => manager.create(Author, { name }));
-    if (authors.length > 0) {
-      await manager.createQueryBuilder()
-        .insert()
-        .into(Author)
-        .values(authors)
-        .orIgnore()
-        .execute();
+  private async getAuthors(manager: EntityManager, names: string[]) {
+    const uniqueNames = [...new Set(names)];
+    if (!uniqueNames.length) throw new BadRequestException('Выберите хотя бы одного автора');
+    const authors = await manager.getRepository(Author).find({
+      where: uniqueNames.map(name => ({ name })),
+    });
+    if (authors.length !== uniqueNames.length) {
+      throw new BadRequestException('Выберите авторов из списка');
     }
 
     return authors;
@@ -104,6 +92,7 @@ function toResponse(issue: Issue) {
     id: issue.id,
     title: issue.title,
     description: issue.description,
+    link: issue.link,
     authors: issue.authors.map(({ name }) => name).sort(),
   };
 }

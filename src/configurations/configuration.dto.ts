@@ -1,7 +1,7 @@
-import { IsOptional, IsString, Matches, ValidateIf } from 'class-validator';
+import { IsOptional, IsString, Matches } from 'class-validator';
 import type { JsonValue } from './configuration.entity';
 
-class ConfigurationDetailsDto {
+export class ConfigurationDto {
   @IsOptional()
   @IsString()
   description?: string | null;
@@ -10,20 +10,10 @@ class ConfigurationDetailsDto {
   @IsString()
   @Matches(/\S/)
   folderKey?: string | null;
-}
 
-export class CreateConfigurationDto extends ConfigurationDetailsDto {
   @IsString()
   @Matches(/\S/)
   name!: string;
 }
 
-export class UpdateConfigurationDto extends ConfigurationDetailsDto {
-  @ValidateIf((_body, value) => value !== undefined)
-  @IsString()
-  @Matches(/\S/)
-  name?: string;
-}
-
-export type CreateConfigurationInput = CreateConfigurationDto & { config: JsonValue };
-export type UpdateConfigurationInput = UpdateConfigurationDto & { config?: JsonValue };
+export type ConfigurationInput = ConfigurationDto & { config: JsonValue };

@@ -12,6 +12,9 @@ export class Issue {
   @Column('text', { default: '' })
   description!: string;
 
+  @Column('text')
+  link!: string;
+
   @ManyToMany(() => Author, (author) => author.issues)
   @JoinTable({ name: 'issue_authors' })
   authors!: Author[];

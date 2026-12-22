@@ -1,26 +1,25 @@
-import { IsArray, IsString, Matches, ValidateIf } from 'class-validator';
+import { ArrayNotEmpty, IsArray, IsString, IsUrl, Matches, ValidateIf } from 'class-validator';
 
-class IssueDetailsDto {
+const IsIssueLink = () => IsUrl(
+  { protocols: ['http', 'https'], require_protocol: true, require_tld: false },
+  { message: 'Укажите ссылку с протоколом http:// или https://' },
+);
+
+export class IssueDto {
   @ValidateIf((_body, value) => value !== undefined)
   @IsString()
   description?: string;
 
-  @ValidateIf((_body, value) => value !== undefined)
-  @IsArray()
-  @IsString({ each: true })
-  @Matches(/\S/, { each: true })
-  authors?: string[];
-}
-
-export class CreateIssueDto extends IssueDetailsDto {
   @IsString()
   @Matches(/\S/)
   title!: string;
-}
 
-export class UpdateIssueDto extends IssueDetailsDto {
-  @ValidateIf((_body, value) => value !== undefined)
-  @IsString()
-  @Matches(/\S/)
-  title?: string;
+  @IsIssueLink()
+  link!: string;
+
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  @Matches(/\S/, { each: true })
+  authors!: string[];
 }
